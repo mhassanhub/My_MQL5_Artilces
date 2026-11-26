@@ -207,8 +207,7 @@ double CalcLots(const double slDistance,const ENUM_ORDER_TYPE type,const double 
    if(lots<minLot)                                                                                 // risk budget too small
       return(0.0);                                                                                 // do not trade
    lots=MathMin(maxLot,lots);                                                                      // cap at broker maximum
-   int digits=(int)MathMax(0.0,MathCeil(-MathLog10(step)));                                        // decimals in the step
-   lots=NormalizeDouble(lots,digits);                                                              // clean floating noise
+   lots=NormalizeDouble(lots,8);                                                                   // only removes floating noise
    double margin=0.0;                                                                              // required margin
    if(!OrderCalcMargin(type,_Symbol,lots,price,margin))                                            // margin calculation failed
       return(0.0);                                                                                 // do not trade

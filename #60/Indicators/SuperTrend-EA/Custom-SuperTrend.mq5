@@ -89,10 +89,10 @@ int OnCalculate(const int rates_total,
          continue;                                                              // go to next bar
         }
 
-      if(i==InpATRPeriod-1)                                                       // first ATR value
+      if(i==InpATRPeriod)                                                       
         {
          double sum=0.0;                                                        // accumulator
-         for(int k=0;k<InpATRPeriod;k++)                                       // bars 1..period
+         for(int k=1;k<=InpATRPeriod;k++)                                       
             sum+=g_trBuffer[k];                                                 // add true range
          g_atrBuffer[i]=sum/InpATRPeriod;                                       // simple-average seed
         }
