@@ -1,8 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                                SuperTrend-EA.mq5 |
 //+------------------------------------------------------------------+
-#property copyright   "Author: Your Name"
-#property link        "https://www.mql5.com"
 #property version     "1.00"
 #property description "Three Supertrend strategies in one Expert Advisor"
 #property tester_indicator "Custom-SuperTrend.ex5"
@@ -32,7 +30,7 @@ input int              InpFastPeriod       = 7;                  // Fast ATR per
 input double           InpFastMultiplier   = 1.5;                // Fast ATR multiplier
 input group "EMA filter (strategy 2)"
 input int              InpEMAPeriod        = 200;                // EMA period
-input double           InpRewardRisk       = 2.0;                // Take profit as a multiple of risk
+input double           InpRewardRisk       = 2.0;                // Take profit as a multiple of risk (minimum 1.0)
 input group "Money management"
 input double           InpRiskPercent      = 1.0;                // Risk per trade, % of balance
 input group "Trade settings"
@@ -53,7 +51,7 @@ datetime g_lastBar    = 0;              // open time of the last processed bar
 //+------------------------------------------------------------------+
 int OnInit()
   {
-   if(InpRiskPercent<=0.0 || InpRiskPercent>10.0 || InpRewardRisk<=0.0 ||
+   if(InpRiskPercent<=0.0 || InpRiskPercent>10.0 || InpRewardRisk<1.0 ||
       InpATRPeriod<1 || InpMultiplier<=0.0 ||
       InpFastPeriod<1 || InpFastMultiplier<=0.0)                                // reject invalid inputs
      {
@@ -195,13 +193,14 @@ double CalcLots(const double slDistance,const ENUM_ORDER_TYPE type,const double 
    double riskMoney=AccountInfoDouble(ACCOUNT_BALANCE)*InpRiskPercent/100.0;                       // money we accept to lose
    double tickValue=SymbolInfoDouble(_Symbol,SYMBOL_TRADE_TICK_VALUE_LOSS);                        // loss per tick per lot
    double tickSize=SymbolInfoDouble(_Symbol,SYMBOL_TRADE_TICK_SIZE);                               // tick size in price units
-   double lossPerLot = (slDistance / tickSize) * tickValue;                                        // Calculate monetary loss per single lot
    double step=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP);                                       // lot step
    double minLot=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MIN);                                      // minimum lot
    double maxLot=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MAX);                                      // maximum lot
-   if(tickValue<=0.0 || tickSize<=0.0 || step<=0.0 || slDistance<=0.0 || lossPerLot <= 0.0)        // unusable symbol data
+   if(tickValue<=0.0 || tickSize<=0.0 || step<=0.0 || slDistance<=0.0)                           // unusable symbol data
       return(0.0);                                                                                 // do not trade
-   lossPerLot=slDistance/tickSize*tickValue;                                                       // loss at the stop, 1 lot
+   double lossPerLot=slDistance/tickSize*tickValue;                                                // loss at the stop, 1 lot
+   if(lossPerLot<=0.0)
+   return(0.0);
    double lots=riskMoney/lossPerLot;                                                               // raw volume
    lots=MathFloor(lots/step+1e-9)*step;                                                            // round down to the lot step
    if(lots<minLot)                                                                                 // risk budget too small
@@ -221,6 +220,8 @@ double CalcLots(const double slDistance,const ENUM_ORDER_TYPE type,const double 
 //+------------------------------------------------------------------+
 bool OpenPosition(const ENUM_ORDER_TYPE type,const double stopPrice,const double rewardRisk)
   {
+   if(stopPrice<=0.0)                                                           // invalid line reading
+      return(false);                                                            // never trade without a real stop
    if(HasOwnPosition())                                                         // one position at a time
       return(false);                                                            // skip the signal
    double price=SymbolInfoDouble(_Symbol,SYMBOL_ASK);                           // buy at the ask

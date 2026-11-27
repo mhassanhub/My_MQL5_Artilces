@@ -1,8 +1,6 @@
 //+------------------------------------------------------------------+
 //|                                            Custom-SuperTrend.mq5 |
 //+------------------------------------------------------------------+
-#property copyright   "Author: Your Name"
-#property link        "https://www.mql5.com"
 #property version     "1.00"
 #property description "Supertrend: an ATR-based adaptive trend-following line"
 
