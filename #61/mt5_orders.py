@@ -1,7 +1,7 @@
 #+------------------------------------------------------------------+
 #| Imports                                                          |
 #+------------------------------------------------------------------+
-import math                                    # rounding helpers
+from decimal import Decimal, ROUND_FLOOR       # exact decimal arithmetic for volumes
 from typing import Optional                    # explicit optional return type
 
 import MetaTrader5 as mt5                      # official MetaTrader 5 package
@@ -23,12 +23,15 @@ def pick_filling(info) -> int:                 # info is a SymbolInfo structure
 #| normalize_volume                                                 |
 #+------------------------------------------------------------------+
 def normalize_volume(info, lots: float) -> float:
-    step = info.volume_step                    # allowed volume increment
-    volume = math.floor(lots / step) * step    # round down to a valid step
-    volume = max(info.volume_min, min(info.volume_max, volume))   # clamp to broker limits
-    decimals = max(0, -int(math.floor(math.log10(step))))         # precision implied by the step
-    return round(volume, decimals)
-
+    step = Decimal(str(info.volume_step))      # allowed increment, for example 0.01 or 0.25
+    vol_min = Decimal(str(info.volume_min))    # smallest allowed volume
+    vol_max = Decimal(str(info.volume_max))    # largest allowed volume
+    if step <= 0:
+        return float(vol_min)                  # broken symbol data, use the minimum
+    wanted = min(max(Decimal(str(lots)), vol_min), vol_max)   # keep the request in range
+    steps_max = ((vol_max - vol_min) / step).to_integral_value(rounding=ROUND_FLOOR)   # whole steps available
+    steps = ((wanted - vol_min) / step).to_integral_value(rounding=ROUND_FLOOR)        # whole steps wanted
+    return float(vol_min + min(steps, steps_max) * step)      # minimum plus whole steps
 
 #+------------------------------------------------------------------+
 #| send_market_order                                                |

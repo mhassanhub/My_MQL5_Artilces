@@ -36,7 +36,11 @@ class SignalHandler(socketserver.StreamRequestHandler):
     def handle(self) -> None:
         raw = self.rfile.readline(MAX_REQUEST_BYTES)           # read one newline-terminated request
         line = raw.decode("ascii", errors="ignore").strip()    # tolerate stray bytes
-        reply = self.build_reply(line)         # never raises, always returns a string
+        try:
+            reply = self.build_reply(line)                     # normal path
+        except Exception as error:                             # any unexpected failure becomes an ERROR reply
+            print(f"Unexpected error: {error}")
+            reply = "ERROR|internal error"
         self.wfile.write((reply + "\n").encode("ascii"))       # one-line reply
 
     #+------------------------------------------------------------------+
@@ -57,12 +61,14 @@ class SignalHandler(socketserver.StreamRequestHandler):
             return "ERROR|no features"
         last_row = features[FEATURE_COLUMNS].iloc[[-1]]        # keep a DataFrame to preserve names
         probability_up = float(self.model.predict_proba(last_row)[0][1])   # P(next close is higher)
+        if not (0.0 <= probability_up <= 1.0):            # also rejects nan
+            return "ERROR|invalid probability"
         if probability_up >= BUY_THRESHOLD:
             signal = "BUY"
         elif probability_up <= SELL_THRESHOLD:
             signal = "SELL"
         else:
-            signal = "FLAT"                    # no edge, stay out
+            signal = "FLAT"                    # no edge: open nothing and leave any position unchanged
         print(f"{symbol}: {signal} (p_up={probability_up:.4f})")   # simple audit trail
         return f"{signal}|{probability_up:.4f}"
 

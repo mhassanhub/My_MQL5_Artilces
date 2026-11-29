@@ -17,6 +17,7 @@ def train(symbol: str, timeframe: str, bars: int, model_path: str) -> float:
     data = add_features(load_rates(symbol, timeframe, bars)).copy()   # features on closed bars only
     data["target"] = (data["close"].shift(-1) > data["close"]).astype(int)   # 1 if the next close is higher
     data = data.iloc[:-1]                      # the last row has no next bar, so drop it
+    print(f"Training window: {data.index[0]} to {data.index[-1]} ({len(data)} rows)")   # record the exact data used    
     split = int(len(data) * 0.8)               # chronological 80/20 split, no shuffling
     train_part = data.iloc[:split]             # older data for fitting
     test_part = data.iloc[split:]              # newer data for honest evaluation

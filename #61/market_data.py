@@ -53,7 +53,7 @@ def add_features(frame: pd.DataFrame) -> pd.DataFrame:
     loss = -delta.clip(upper=0.0)              # negative moves as positive numbers
     avg_gain = gain.ewm(alpha=1.0 / RSI_PERIOD, adjust=False).mean()   # Wilder smoothing of gains
     avg_loss = loss.ewm(alpha=1.0 / RSI_PERIOD, adjust=False).mean()   # Wilder smoothing of losses
-    rs = avg_gain / avg_loss.replace(0.0, np.nan)              # avoid division by zero
-    out["rsi"] = 100.0 - 100.0 / (1.0 + rs)    # relative strength index
+    total = avg_gain + avg_loss                # zero only when the price did not move at all
+    out["rsi"] = (100.0 * avg_gain / total.replace(0.0, np.nan)).fillna(50.0)   # 100 = only gains, 0 = only losses, 50 = flat
     out["ret_1"] = close.pct_change()          # one-bar return
     return out.dropna()                        # drop warm-up rows with undefined values
